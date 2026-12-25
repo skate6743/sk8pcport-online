@@ -167,7 +167,7 @@ PCExecutionMan::PCExecutionMan()
 
 /**
   \brief Starts the execution manager on the main thread: creates the wait and load events and the
-         waitable timer, starts the load and timer threads, clears the frame statistics and arms
+         waitable timer, clears the frame statistics, starts the load and timer threads and arms
          the timer for the first period.
   \param timerHz  How many times a second the timer thread runs the main loop's timer function.
 */
@@ -194,19 +194,8 @@ void PCExecutionMan::Init(int timerHz)
     }
     XCORE_ASSERT(TimerHandle);
 
-    sk8pc::SetCloseHandler(&PCExecutionMan::OnWindowClose, this);
-
-    {
-        EA::Thread::ThreadParameters loadThreadParms;
-        loadThreadParms.mpName = "load_thread";
-        LoadThread.Begin(loadThread, this, &loadThreadParms);
-    }
-    {
-        EA::Thread::ThreadParameters timerThreadParms;
-        timerThreadParms.mpName = "timer_thread";
-        TimerThread.Begin(timerThread, this, &timerThreadParms);
-    }
-
+    // PC: before the timer thread starts, which paces its first tick by TimerPeriod right away (the console's waits for
+    // the timer armed below): started first, it could read them unset and never wake the main loop.
     timerHz = TestTimerHz(timerHz);
     TimerHz = timerHz;
     IsTimerEnding = false;
@@ -222,6 +211,20 @@ void PCExecutionMan::Init(int timerHz)
 
     mStopWatch.Start();
     RequestedPeriod = TimerPeriod;
+
+    sk8pc::SetCloseHandler(&PCExecutionMan::OnWindowClose, this);
+
+    {
+        EA::Thread::ThreadParameters loadThreadParms;
+        loadThreadParms.mpName = "load_thread";
+        LoadThread.Begin(loadThread, this, &loadThreadParms);
+    }
+    {
+        EA::Thread::ThreadParameters timerThreadParms;
+        timerThreadParms.mpName = "timer_thread";
+        TimerThread.Begin(timerThread, this, &timerThreadParms);
+    }
+
     SetWaitableTimer(TimerHandle, &TimerDueTime, 0, NULL, NULL, FALSE);
     sk8pc::Logf("[sk8pc] execution: main loop paced at %d Hz\n", timerHz);
 }
