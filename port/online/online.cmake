@@ -3,19 +3,14 @@
 #
 # - The client of the port's server is Rust (port/online/rust): cargo builds sk1net-ffi as a static library for the
 #   game's target (32-bit), into ${build}/online-rust. Cargo must be installed, with that target
-#   (rustup target add i686-pc-windows-msvc).
+#   (rustup target add i686-pc-windows-msvc; on Linux i686-unknown-linux-gnu).
 # - sk8_online: the PC's Plasma service hub (hub/) and the network of an online game (game/), compiled as a game
 #   module (the game's headers and pch.h).
 # - PlasmaSDK compiles the HubSingle twin (hub/hubsingle_pc.cpp, selected in bb_runtime.plasmasdk_main.cpp).
 # - ${build}/generated/sk8online_config.h defines SK8_ONLINE(...): its argument when online play is compiled in,
 #   nothing otherwise. Every game library force-includes it; the game's hooks are single SK8_ONLINE(...) lines.
 
-if(WIN32)
-  set(_sk8_online_default ON)
-else()
-  set(_sk8_online_default OFF)
-endif()
-option(SK8_ONLINE "Online play over the port's own server (port/online)" ${_sk8_online_default})
+option(SK8_ONLINE "Online play over the port's own server (port/online)" ON)
 set(SK8_ONLINE_DEFAULT_SERVER "" CACHE STRING "The server a player signs in to when online-config.json names none (host:port)")
 
 set(SK8_ONLINE_TARGETS)

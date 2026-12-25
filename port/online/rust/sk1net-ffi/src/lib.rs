@@ -13,10 +13,16 @@ use sk1net::remote::{FLAGS_WORD, Skaters, TELEPORT_FLAG};
 use std::collections::VecDeque;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
+/// A 64-bit member of the interface's structures, at a multiple of 8 bytes in every build: the game's compiler puts it
+/// there on Windows and (`-malign-double`) on 32-bit Linux, where Rust's own `u64` and `f64` go at multiples of 4.
+#[derive(Clone, Copy)]
+#[repr(C, align(8))]
+pub struct Wide<T>(pub T);
+
 /// `Sk1NetPlayer`.
 #[repr(C)]
 pub struct Sk1NetPlayer {
-    pub user_id: u64,
+    pub user_id: Wide<u64>,
     pub name: *const c_char,
     pub participant: u32,
     pub slot: u32,
@@ -25,7 +31,7 @@ pub struct Sk1NetPlayer {
 /// `Sk1NetStats`.
 #[repr(C)]
 pub struct Sk1NetStats {
-    pub user_id: u64,
+    pub user_id: Wide<u64>,
     pub ranking: i32,
     pub time: f32,
     pub score: u32,
@@ -78,7 +84,7 @@ pub struct Sk1NetShown {
     pub pose: *const f32,
     pub pose_bones: u32,
     pub teleported: u32,
-    pub moment: f64,
+    pub moment: Wide<f64>,
     pub audio_floats: *const f32,
     pub audio_float_count: u32,
     pub audio_words: *const u32,
@@ -94,15 +100,15 @@ pub struct Sk1NetShown {
 #[repr(C)]
 pub struct Sk1NetEvent {
     pub kind: u32,
-    pub user_id: u64,
-    pub value64: [u64; 2],
+    pub user_id: Wide<u64>,
+    pub value64: [Wide<u64>; 2],
     pub value32: [u32; 6],
     pub attributes: [*const c_char; ATTRIBUTES],
     pub data: *const u8,
     pub data_size: u32,
     pub players: *const Sk1NetPlayer,
     pub player_count: u32,
-    pub reset_players: [u64; MAX_PLAYERS],
+    pub reset_players: [Wide<u64>; MAX_PLAYERS],
     pub stats: *const Sk1NetStats,
     pub stat_count: u32,
     pub games: *const Sk1NetGame,
@@ -133,6 +139,15 @@ pub struct Sk1NetNumber {
     pub attribute: u32,
     pub value: i32,
 }
+
+/// The 32-bit game's layout, as `sk1net.h` checks it on its side.
+#[cfg(target_pointer_width = "32")]
+const _: () = {
+    use std::mem::{offset_of, size_of};
+    assert!(size_of::<Sk1NetPlayer>() == 24 && size_of::<Sk1NetStats>() == 32);
+    assert!(size_of::<Sk1NetShown>() == 280 && offset_of!(Sk1NetShown, moment) == 208 && offset_of!(Sk1NetShown, has_camera) == 276);
+    assert!(size_of::<Sk1NetEvent>() == 192 && offset_of!(Sk1NetEvent, user_id) == 8 && offset_of!(Sk1NetEvent, reset_players) == 120);
+};
 
 /// The event kinds of `Sk1NetEvent::kind` (`SK1NET_EVENT_*`).
 mod event {
@@ -585,7 +600,7 @@ pub extern "C" fn sk1net_remote_frame(handle: *mut Sk1NetClient, user_id: u64, o
         pose: client.shown_pose.as_ptr(),
         pose_bones: length(shown.pose.len()),
         teleported: u32::from(shown.teleported),
-        moment: shown.moment,
+        moment: Wide(shown.moment),
         audio_floats: client.shown_audio_floats.as_ptr(),
         audio_float_count: length(client.shown_audio_floats.len()),
         audio_words: client.shown_audio_words.as_ptr(),
@@ -689,15 +704,15 @@ pub extern "C" fn sk1net_poll(handle: *mut Sk1NetClient, out: *mut Sk1NetEvent) 
 fn empty() -> Sk1NetEvent {
     Sk1NetEvent {
         kind: 0,
-        user_id: 0,
-        value64: [0; 2],
+        user_id: Wide(0),
+        value64: [Wide(0); 2],
         value32: [0; 6],
         attributes: [std::ptr::null(); ATTRIBUTES],
         data: std::ptr::null(),
         data_size: 0,
         players: std::ptr::null(),
         player_count: 0,
-        reset_players: [0; MAX_PLAYERS],
+        reset_players: [Wide(0); MAX_PLAYERS],
         stats: std::ptr::null(),
         stat_count: 0,
         games: std::ptr::null(),
@@ -716,12 +731,12 @@ fn fill(storage: &mut Storage, event: ClientEvent) -> Sk1NetEvent {
     match event {
         ClientEvent::SignedIn { user_id, server_time } => {
             out.kind = event::SIGNED_IN;
-            out.user_id = user_id;
-            out.value64[0] = server_time;
+            out.user_id = Wide(user_id);
+            out.value64[0] = Wide(server_time);
         }
         ClientEvent::Clock { server_time, rtt } => {
             out.kind = event::CLOCK;
-            out.value64[0] = server_time;
+            out.value64[0] = Wide(server_time);
             out.value32[0] = u32::try_from(rtt.as_millis()).unwrap_or(u32::MAX);
         }
         ClientEvent::Disconnected(reason) => {
@@ -754,7 +769,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         }
         ServerMessage::RecipeStored { blob } => {
             out.kind = event::RECIPE_STORED;
-            out.value64[0] = blob;
+            out.value64[0] = Wide(blob);
         }
         ServerMessage::GameJoined { game, attributes, players } => {
             out.kind = event::GAME_JOINED;
@@ -762,7 +777,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
             out.attributes = storage.attributes(&attributes);
             storage.players = players
                 .iter()
-                .map(|player| Sk1NetPlayer { user_id: player.user_id, name: storage.string(&player.name), participant: u32::from(player.participant), slot: u32::from(player.slot) })
+                .map(|player| Sk1NetPlayer { user_id: Wide(player.user_id), name: storage.string(&player.name), participant: u32::from(player.participant), slot: u32::from(player.slot) })
                 .collect();
             out.players = storage.players.as_ptr();
             out.player_count = length(storage.players.len());
@@ -773,15 +788,15 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         }
         ServerMessage::PlayerJoin(player) => {
             out.kind = event::PLAYER_JOIN;
-            out.user_id = player.user_id;
+            out.user_id = Wide(player.user_id);
             let name = storage.string(&player.name);
-            storage.players = vec![Sk1NetPlayer { user_id: player.user_id, name, participant: u32::from(player.participant), slot: u32::from(player.slot) }];
+            storage.players = vec![Sk1NetPlayer { user_id: Wide(player.user_id), name, participant: u32::from(player.participant), slot: u32::from(player.slot) }];
             out.players = storage.players.as_ptr();
             out.player_count = 1;
         }
         ServerMessage::PlayerLeave { user_id, reason } => {
             out.kind = event::PLAYER_LEAVE;
-            out.user_id = user_id;
+            out.user_id = Wide(user_id);
             out.value32[0] = u32::from(reason);
         }
         ServerMessage::GameLeft { reason } => {
@@ -810,7 +825,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         ServerMessage::Attributes { attributes, lock_time } => {
             out.kind = event::ATTRIBUTES;
             out.attributes = storage.attributes(&attributes);
-            out.value64[0] = lock_time;
+            out.value64[0] = Wide(lock_time);
         }
         ServerMessage::LoadRequest { number } => {
             out.kind = event::LOAD_REQUEST;
@@ -818,12 +833,12 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         }
         ServerMessage::RecipeHead { user_id, size } => {
             out.kind = event::RECIPE_HEAD;
-            out.user_id = user_id;
+            out.user_id = Wide(user_id);
             out.value32[0] = size;
         }
         ServerMessage::RecipeData { user_id, chunk, data } => {
             out.kind = event::RECIPE_DATA;
-            out.user_id = user_id;
+            out.user_id = Wide(user_id);
             out.value32[0] = chunk;
             storage.data = data;
             out.data = storage.data.as_ptr();
@@ -831,14 +846,14 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         }
         ServerMessage::Reset { players, kind } => {
             out.kind = event::RESET;
-            out.reset_players = players;
+            out.reset_players = players.map(Wide);
             out.value32[0] = u32::from(kind);
         }
         ServerMessage::Change { challenge_type, challenge_key, time, commit } => {
             out.kind = event::CHANGE;
             out.value32[0] = challenge_type;
             out.value32[1] = u32::from(commit);
-            out.value64 = [challenge_key, time];
+            out.value64 = [Wide(challenge_key), Wide(time)];
         }
         ServerMessage::AllPlayersComplete => out.kind = event::ALL_PLAYERS_COMPLETE,
         ServerMessage::FinalResults(rows) => {
@@ -846,7 +861,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
             storage.stats = rows
                 .iter()
                 .map(|row| Sk1NetStats {
-                    user_id: row.user_id,
+                    user_id: Wide(row.user_id),
                     ranking: i32::from(row.ranking),
                     time: row.time,
                     score: row.score,
@@ -865,7 +880,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         }
         ServerMessage::Broadcasted { from, data } => {
             out.kind = event::BROADCASTED;
-            out.user_id = from;
+            out.user_id = Wide(from);
             storage.data = data;
             out.data = storage.data.as_ptr();
             out.data_size = length(storage.data.len());
@@ -877,7 +892,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         }
         ServerMessage::Scripted { from, data } => {
             out.kind = event::SCRIPTED;
-            out.user_id = from;
+            out.user_id = Wide(from);
             storage.data = data;
             out.data = storage.data.as_ptr();
             out.data_size = length(storage.data.len());
@@ -885,7 +900,7 @@ fn fill_message(storage: &mut Storage, message: ServerMessage, out: &mut Sk1NetE
         ServerMessage::ChatEnabled => out.kind = event::CHAT_ENABLED,
         ServerMessage::Chat { user_id, text } => {
             out.kind = event::CHAT;
-            out.user_id = user_id;
+            out.user_id = Wide(user_id);
             out.attributes[0] = storage.string(&text);
         }
         ServerMessage::ChallengeOption { option, value, announce } => {

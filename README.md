@@ -45,7 +45,7 @@ Third-party code and its licences are listed in [THIRD_PARTY.md](THIRD_PARTY.md)
 
   Both mods use animations, graphs and sounds from Skate 3, so they need your own copy of Skate 3 for Xbox 360 (retail,
   May 2010). Without it they stay off and the game plays as stock Skate.
-- Online play (Windows builds) on a server of the port's own (`sk1-server`), through the game's own online menus:
+- Online play (Windows and Linux) on a server of the port's own (`sk1-server`), through the game's own online menus:
   lobbies and a lobby browser, the online challenges (S.K.A.T.E., Spot Battle with an Infinite Rounds option, Best
   Trick, Jam, races) and free skate, lobby chat. The server has a moderation panel. The game signs in under the name you
   type, and sends the server hashed hardware IDs of your PC, which its bans use. See [docs/online/README.md](docs/online/README.md).
@@ -94,6 +94,10 @@ XMA decoder is compiled) and the DirectX Shader Compiler, checks their SHA-256, 
 shader sources in this tree (Python 3). `cmake/sk8_deps.cmake` lists them; each can be pointed at a local copy instead
 (`SK8_SDL3_DIR`, `SK8RHI_VULKAN_DEPS_DIR`, `SK8_FFMPEG_DIR`, `RE_PC_DXC`) for offline builds. Building needs no game
 files.
+
+Online play is part of the build and needs Rust (<https://rustup.rs>) with the game's 32-bit target:
+`rustup target add i686-pc-windows-msvc` on Windows, `rustup target add i686-unknown-linux-gnu` on Linux.
+`-DSK8_ONLINE=OFF` builds without it. [docs/online/README.md](docs/online/README.md) has the server and its address.
 
 ### Windows
 
@@ -151,7 +155,7 @@ The mods live in `mods/` and hook into the game through marked one-line hooks.
 ## Known limitations
 
 - Online: no leaderboards, Skate.Reel or media sharing, no observers (Skate TV), and skaters do not collide with each
-  other. Linux builds have online play off by default.
+  other.
 - The PlayStation button prompt style keeps the Xbox wording in a few tutorial texts (the button art follows the
   style); the table of PlayStation texts is made from game files and is not part of this repository.
 - The mods only accept the retail Skate 3 for Xbox 360 (May 2010) with unmodified data files.

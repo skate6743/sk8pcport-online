@@ -26,7 +26,7 @@
 #include "generated/attribsys/classes/challenges.h"
 #include "main/flow/flowman.h"
 #include "main/flow/flowmessages.h"
-#include "main/flow/States/StateSmartPhone.h"
+#include "main/flow/States/statesmartphone.h"
 #include "main/sk8appman.h"
 #include "net/NetUtil.h"
 #include "scaffold/attrib/attribsysutils.h"

@@ -314,12 +314,12 @@ no one.)
 
 ## Building and running
 
-- CMake option `SK8_ONLINE` (default ON on Windows). Configure needs cargo with the 32-bit target
-  (`rustup target add i686-pc-windows-msvc`); the build runs cargo for `sk1net-ffi` into `<build>/online-rust`.
+- CMake option `SK8_ONLINE` (default ON). Configure needs cargo with the 32-bit target (`rustup target add
+  i686-pc-windows-msvc`, on Linux `i686-unknown-linux-gnu`); the build runs cargo for `sk1net-ffi` into `<build>/online-rust`.
 - The server: `cmake --build <build> --target sk1-server`, or `cargo build --release -p sk1-server` in
   `port/online/rust`; run `sk1-server [ip:port | :port]` (default UDP port 30181).
 - The game signs in to `SK8_ONLINE_SERVER`, else `"server": "host:port"` in `online-config.json` beside `input.ini`
-  (`%APPDATA%\Skate`; written with empty texts the first time), else the build's `SK8_ONLINE_DEFAULT_SERVER`, else
+  (`%APPDATA%\Skate`, on Linux `~/.config/Skate`; written with empty texts the first time), else the build's `SK8_ONLINE_DEFAULT_SERVER`, else
   `127.0.0.1:30181`. The build's default is a CMake cache option, set when configuring
   (`cmake -DSK8_ONLINE_DEFAULT_SERVER=host:port <build>`, then build; `-DSK8_ONLINE_DEFAULT_SERVER=` clears it).
   The player's name is `"nickname"` there (see "Online name"): without one the sign-in asks for it.

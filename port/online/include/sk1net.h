@@ -8,6 +8,7 @@
 #ifndef SK1NET_H
 #define SK1NET_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -248,6 +249,13 @@ typedef struct Sk1NetNumber
     uint32_t attribute;
     int32_t value;
 } Sk1NetNumber;
+
+/* The 32-bit game's layout, as sk1net-ffi/src/lib.rs checks it on its side. */
+#if defined(__cplusplus) && UINTPTR_MAX == 0xffffffffu
+static_assert(sizeof(Sk1NetPlayer) == 24 && sizeof(Sk1NetStats) == 32, "sk1net's players and stats");
+static_assert(sizeof(Sk1NetShown) == 280 && offsetof(Sk1NetShown, moment) == 208 && offsetof(Sk1NetShown, has_camera) == 276, "sk1net's shown frame");
+static_assert(sizeof(Sk1NetEvent) == 192 && offsetof(Sk1NetEvent, user_id) == 8 && offsetof(Sk1NetEvent, reset_players) == 120, "sk1net's event");
+#endif
 
 Sk1NetClient *sk1net_connect(const char *server, const char *nickname, const char *version);
 void sk1net_destroy(Sk1NetClient *client);

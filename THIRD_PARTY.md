@@ -13,7 +13,7 @@
 | Online play's netcode: transport, encryption, replay-frame codec, protocol, client and server | `port/online/rust` | adapted from the Skate 2 PC port's online code (`skate2-net`) | GPL-3.0-only, `port/online/rust/LICENSE` |
 
 The rest of `port/`, `mods/`, `cmake/` and `tools/` is this project's own code. A build with online play (`SK8_ONLINE`,
-on by default on Windows) links `sk1net-ffi` from `port/online/rust` into `sk8`.
+on by default) links `sk1net-ffi` from `port/online/rust` into `sk8`.
 
 ## Downloaded at build time (pinned in `cmake/sk8_deps.cmake`)
 
