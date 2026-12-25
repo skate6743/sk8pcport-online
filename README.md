@@ -2,6 +2,10 @@
 
 A native PC port of **Skate** (EA Black Box, 2007), the first game of the series, for Windows and Linux.
 
+**The PC port was made by [5C8 (Tuukkas)](https://github.com/5C8)**: <https://github.com/5C8/sk8pcport>. It is built from
+the Skate decompilation by **[zombiedestroyer29](https://github.com/zombiedestroyer29)**. This fork adds online play to
+it.
+
 The port is built from a matching decompilation of the Xbox 360 game: the game's own C++ code, compiled for x86 with
 a PC platform layer, a Direct3D 12 / Vulkan renderer and a converter for the game data. It is not an emulator and it
 does not run the console executable.
@@ -11,8 +15,9 @@ game converts that copy for the PC.
 
 ## Credits
 
-The decompiled Skate source code that this port is built on comes from
-**zombiedestroyer29** (<https://github.com/zombiedestroyer29>).
+- **5C8 (Tuukkas)** (<https://github.com/5C8>): the PC port, <https://github.com/5C8/sk8pcport>.
+- **zombiedestroyer29** (<https://github.com/zombiedestroyer29>): the decompiled Skate source code that the port is
+  built on.
 
 Third-party code and its licences are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
